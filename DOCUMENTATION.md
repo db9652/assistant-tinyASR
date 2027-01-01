@@ -63,6 +63,7 @@ Always-on background service that keeps the TinyASR model warm in memory (~111 M
 | `--no-clipboard` | — | `false` | Skip copying the final transcript to the clipboard. |
 | `--no-type` | — | `false` | Skip typing the final transcript into the active window. |
 | `--no-trailing-space` | — | `false` | Do not append a trailing space when typing into the active window. |
+| `--no-log-text` | — | `false` | Do not print/log the final transcript text (or include it in `--toggle` notifications). |
 | `--no-indicator` | — | `false` | Do not spawn the floating GTK overlay pill. |
 
 ---
@@ -77,7 +78,7 @@ Reusable dictation core plus standalone CLI modes.
   * Collapses ellipses (`..`, `...`, `…`) into a single `.` (`re.sub(r"(?:\.{2,}|…+)", ".", text)`).
   * Inserts a missing space between sentence punctuation (`.`, `?`, `!`) and an uppercase letter (`re.sub(r"([.?!])([A-Z])", r"\1 \2", text)`), without altering decimals (`3.14`) or lowercase filenames (`foo.py`).
 * **`record_and_stream(model, language, stop_event, *, show_live=True)`:** Opens mic capture, streams 250 ms PCM chunks into `model.stream(language=language)`, optionally prints live language detection / partials / commits, terminates capture when `stop_event` is set, flushes `stream.finish()`, and returns formatted text.
-* **`deliver_text(text, *, use_clipboard, use_type, trailing_space=True)`:** Copies the raw final text to the clipboard (no trailing space) and types `f"{text} "` (if `trailing_space` is `True`) into the focused window.
+* **`deliver_text(text, *, use_clipboard, use_type, trailing_space=True, log_text=True)`:** Optionally logs `Final: {text}` (unless `log_text=False`), copies the raw final text to the clipboard (unless `use_clipboard=False`), and types `f"{text} "` (if `trailing_space=True`) into the focused window.
 
 #### Operating Modes (`dictate.py`)
 
@@ -90,7 +91,7 @@ Mutually exclusive mode flags (defaults to interactive terminal mode if none pas
 | File transcription | `.venv/bin/python dictate.py --file audio.wav` | Runs `model.transcribe(path, language=lang)` and passes result to `deliver_text()`. |
 | List packs | `.venv/bin/python dictate.py --list-models` | Prints all built-in TinyASR model pack IDs (`_models.MODEL_IDS`) and exits. |
 
-All `daemon.py` model/output flags (`--model`, `--language`, `--threads`, `--offline`, `--no-clipboard`, `--no-type`, `--no-trailing-space`) are also supported by `dictate.py`.
+All `daemon.py` model/output flags (`--model`, `--language`, `--threads`, `--offline`, `--no-clipboard`, `--no-type`, `--no-trailing-space`, `--no-log-text`) are also supported by `dictate.py`.
 
 ---
 
@@ -150,7 +151,7 @@ PartOf=graphical-session.target
 [Service]
 Type=simple
 WorkingDirectory=/path/to/assistant-tinyASR
-ExecStart=/path/to/assistant-tinyASR/.venv/bin/python /path/to/assistant-tinyASR/daemon.py --offline --hotkey insert
+ExecStart=/path/to/assistant-tinyASR/.venv/bin/python /path/to/assistant-tinyASR/daemon.py --offline --hotkey insert --no-log-text --no-clipboard
 Restart=on-failure
 RestartSec=3
 
@@ -178,13 +179,13 @@ systemctl --user daemon-reload && systemctl --user restart tinyasr-dictate
 
 ## 5. Known Caveats & Notes from Code Review
 
-1. **`--no-trailing-space` in `--file` mode:** In [`dictate.py`](dictate.py) (`main()`), the `--file` branch calls `deliver_text(result.text, use_clipboard=..., use_type=...)` without forwarding `trailing_space=not args.no_trailing_space`, so `--no-trailing-space` has no effect when transcribing a file.
+1. **Privacy defaults in systemd service:** The service template (`tinyasr-dictate.service.example` and `setup.sh`) passes `--no-log-text --no-clipboard`, so transcripts are typed directly into the active window without being logged to `journald` or left in the clipboard. Remove those flags if you want logging or clipboard copy enabled.
 2. **Hardcoded `libgtk-layer-shell` path:** [`indicator.py`](indicator.py) looks specifically at `/usr/lib/x86_64-linux-gnu/libgtk-layer-shell.so.0` and uses `gtk-layer-shell` 0.8 enum values (`LAYER_OVERLAY = 3`, `EDGE_BOTTOM = 3`, `KEYBOARD_MODE_NONE = 0`). Non-x86_64 systems or non-Debian library paths fall back to a regular undecorated GTK window (or disable with `--no-indicator`).
 3. **Optional tools missing is non-fatal:** If `notify-send` (`libnotify-bin`) isn't installed, `--toggle` mode silently skips desktop notifications. On Wayland, `xclip` and `xdotool` are only needed as X11 fallbacks.
 4. **Hotkey modifier aliases:** `MODIFIER_GROUPS` includes `leftctrl`/`rightctrl`/`leftalt`/`rightalt`/`leftshift`/`rightshift`, plus generic `ctrl`/`control`/`alt`/`shift`/`super`/`meta`. Left/right-specific Super keys use `evdev` names `leftmeta` / `rightmeta`.
 5. **`input` group permissions:** `daemon.py` reads raw key events from `/dev/input/event*` to support true press-and-hold hotkeys on Wayland. Being in the `input` group grants local processes read access to input devices; if you prefer not to use `input` group access, bind a desktop shortcut to `dictate.py --toggle` instead.
 6. **Stale PID file on `SIGKILL`:** `run_toggle()` deletes `/tmp/tinyasr-dictate.pid` in a `finally:` block and automatically clears stale PIDs on `ProcessLookupError`/`ValueError`.
-7. **Clipboard overwrite:** `deliver_text()` replaces the clipboard with the latest transcript and does not save/restore the previous clipboard. Pass `--no-clipboard` if you want typing only.
+7. **Clipboard overwrite (when enabled):** Without `--no-clipboard`, `deliver_text()` replaces the clipboard with the latest transcript and does not save/restore the previous clipboard.
 
 ---
 

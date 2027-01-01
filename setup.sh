@@ -276,10 +276,10 @@ if ! $SKIP_SERVICE; then
     log "Configuring systemd user service (${SERVICE_PATH})..."
     mkdir -p "$SERVICE_DIR"
 
-    EXEC_FLAGS="--offline --hotkey ${HOTKEY} --model ${MODEL} --language ${LANGUAGE} --threads ${THREADS}"
+    EXEC_FLAGS="--offline --hotkey ${HOTKEY} --model ${MODEL} --language ${LANGUAGE} --threads ${THREADS} --no-log-text --no-clipboard"
     if $SKIP_DOWNLOAD; then
         # Avoid breaking startup if the user skipped caching the model.
-        EXEC_FLAGS="--hotkey ${HOTKEY} --model ${MODEL} --language ${LANGUAGE} --threads ${THREADS}"
+        EXEC_FLAGS="--hotkey ${HOTKEY} --model ${MODEL} --language ${LANGUAGE} --threads ${THREADS} --no-log-text --no-clipboard"
     fi
 
     cat > "$SERVICE_PATH" <<EOF

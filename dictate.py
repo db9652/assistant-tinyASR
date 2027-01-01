@@ -102,11 +102,13 @@ def deliver_text(
     use_clipboard: bool,
     use_type: bool,
     trailing_space: bool = True,
+    log_text: bool = True,
 ) -> None:
     if not text:
         print("(no speech detected)", flush=True)
         return
-    print(f"Final: {text}", flush=True)
+    if log_text:
+        print(f"Final: {text}", flush=True)
     if use_clipboard:
         if copy_to_clipboard(text):
             print("[copied to clipboard]", flush=True)
@@ -153,9 +155,10 @@ def run_toggle(args: argparse.Namespace) -> int:
             use_clipboard=not args.no_clipboard,
             use_type=not args.no_type,
             trailing_space=not args.no_trailing_space,
+            log_text=not args.no_log_text,
         )
         if text:
-            notify("TinyASR", text[:120])
+            notify("TinyASR", text[:120] if not args.no_log_text else "Done.")
         return 0
     finally:
         PID_FILE.unlink(missing_ok=True)
@@ -245,6 +248,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not append a trailing space when typing into the active window.",
     )
+    parser.add_argument(
+        "--no-log-text",
+        action="store_true",
+        help="Do not print/log the final transcript text (or include it in notifications).",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--toggle",
@@ -279,6 +287,8 @@ def main() -> int:
             result.text,
             use_clipboard=not args.no_clipboard,
             use_type=not args.no_type,
+            trailing_space=not args.no_trailing_space,
+            log_text=not args.no_log_text,
         )
         return 0
 

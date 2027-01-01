@@ -13,7 +13,7 @@ PartOf=graphical-session.target
 [Service]
 Type=simple
 WorkingDirectory=/path/to/assistant-tinyASR
-ExecStart=/path/to/assistant-tinyASR/.venv/bin/python /path/to/assistant-tinyASR/daemon.py --offline --hotkey insert
+ExecStart=/path/to/assistant-tinyASR/.venv/bin/python /path/to/assistant-tinyASR/daemon.py --offline --hotkey insert --no-log-text --no-clipboard
 Restart=on-failure
 RestartSec=3
 

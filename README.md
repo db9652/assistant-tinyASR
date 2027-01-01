@@ -38,7 +38,7 @@ Pass `--no-type` for clipboard-only mode.
 ### 2. Always-on push-to-talk daemon (systemd user service)
 The background daemon keeps the model warm in RAM (~73 MB) and listens globally via `evdev` (requires being in the `input` group, already set up on this system).
 
-- **Default hotkey:** Hold **`Insert`**, speak, release → copies (`wl-copy`) and types (`wtype`) into the focused window.
+- **Default hotkey:** Hold **`Insert`**, speak, release → types (`wtype`) directly into the focused window (configured offline with `--no-log-text --no-clipboard` by default, so transcripts aren't logged to `journald` or left in the clipboard).
 - **Service file:** `~/.config/systemd/user/tinyasr-dictate.service`
 - **Manage it:**
   ```bash

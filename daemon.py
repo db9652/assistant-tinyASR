@@ -174,6 +174,7 @@ class PushToTalkDaemon:
                     use_clipboard=not self.args.no_clipboard,
                     use_type=not self.args.no_type,
                     trailing_space=not self.args.no_trailing_space,
+                    log_text=not self.args.no_log_text,
                 )
             finally:
                 self.indicator.send("hide")
@@ -325,6 +326,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-trailing-space",
         action="store_true",
         help="Do not append a trailing space when typing into the active window.",
+    )
+    parser.add_argument(
+        "--no-log-text",
+        action="store_true",
+        help="Do not print/log the final transcript text.",
     )
     parser.add_argument(
         "--no-indicator",
