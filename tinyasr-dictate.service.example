@@ -1,0 +1,27 @@
+# Reference template for ~/.config/systemd/user/tinyasr-dictate.service
+# Copy via ./setup.sh (recommended, fills in paths dynamically) or edit paths
+# below manually and run:
+#   mkdir -p ~/.config/systemd/user
+#   cp tinyasr-dictate.service.example ~/.config/systemd/user/tinyasr-dictate.service
+#   systemctl --user daemon-reload && systemctl --user enable --now tinyasr-dictate
+
+[Unit]
+Description=TinyASR Push-to-Talk Dictation Daemon
+After=graphical-session.target pipewire.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=/path/to/assistant-tinyASR
+ExecStart=/path/to/assistant-tinyASR/.venv/bin/python /path/to/assistant-tinyASR/daemon.py --offline --hotkey insert
+Restart=on-failure
+RestartSec=3
+
+# Optional environment overrides (alternative to CLI flags above):
+# Environment=TINYASR_HOTKEY=insert
+# Environment=TINYASR_MODEL=en-es-it-pt
+# Environment=TINYASR_LANGUAGE=en
+# Environment=TINYASR_THREADS=4
+
+[Install]
+WantedBy=graphical-session.target default.target

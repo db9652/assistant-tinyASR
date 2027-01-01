@@ -1,0 +1,2 @@
+tinyasr>=0.3.0
+evdev>=1.7

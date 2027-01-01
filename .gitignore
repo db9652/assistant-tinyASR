@@ -1,0 +1,19 @@
+# Python virtual environment & bytecode
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local environment / override files
+.env
+.env.local
+
+# Runtime / temporary files
+*.pid
+*.log
+*.wav
+
+# Editor & OS artifacts
+.vscode/
+.idea/
+.DS_Store
